@@ -12,6 +12,7 @@ Centralized and federated MedGemma LoRA/QLoRA experiments for pediatric RMS FOXO
 - [Weighted silver-label federated experiments](docs/experiments/silver_federated.md)
 - [Validation and test scoring](docs/EVALUATION.md)
 - [CPU, R, and installed-wheel tests](docs/TESTING.md)
+- [Exploratory ERMS/Spindle-to-ARMS risk transfer (CPU/Colab)](docs/experiments/arms_risk.md)
 
 ## Layout
 

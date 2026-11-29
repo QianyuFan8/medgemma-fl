@@ -1,0 +1,9 @@
+# CPU-first; no MedGemma, CUDA, FLARE or image-encoder downloads required.
+numpy>=1.26,<3
+pandas>=2.2,<4
+scikit-learn>=1.5,<2
+openpyxl>=3.1,<4
+h5py>=3.10,<4
+joblib>=1.3,<2
+matplotlib>=3.8,<4
+umap-learn>=0.5.7,<0.7

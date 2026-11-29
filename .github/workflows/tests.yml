@@ -10,6 +10,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  risk:
+    name: Risk transfer and UMAP on synthetic data
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-risk.txt
+      - name: Install the CPU risk environment
+        run: |
+          python -m pip install -r requirements-risk.txt
+          python -m pip install -e . --no-deps
+      - name: Check cohort isolation, preprocessing, scoring and real UMAP export
+        run: python -m unittest discover -s tests -p 'test_risk*.py' -v
+
   cpu:
     name: CPU regression and wheel installation
     runs-on: ubuntu-24.04

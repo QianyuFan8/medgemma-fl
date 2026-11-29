@@ -70,6 +70,7 @@ class InstalledPackageTests(unittest.TestCase):
             'medgemma_fl.evaluation.evaluate_subtype',
             'medgemma_fl.evaluation.evaluate_federated_tiles16',
             'medgemma_fl.experiments.run_silver_federated',
+            'medgemma_fl.risk.cli',
             'medgemma_fl.preprocessing.prepare_central_diagnostics',
             'medgemma_fl.preprocessing.prepare_federated_tiles16',
             'medgemma_fl.fusion_splits', 'pipelines.medgemma_student',
