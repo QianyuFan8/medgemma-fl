@@ -4,6 +4,9 @@ NCT-*
 # CRC-VAL-HE-7K (downloaded / extracted by download_data.py)
 CRC-VAL-*
 
+# COMET patient data: methylation matrices, metadata, and whole-slide images
+/COMET_RMS_Data/
+
 # prepared data
 data/.DS_Store
 .DS_Store
@@ -14,7 +17,68 @@ target_data/processed/*.parquet
 /data/
 /logs/
 /runs/
+/.epoch_diagnostics.lock
+/.epoch_diagnostics_*.latest
+/.zero_language_diagnostics_*.latest
+/.multiimage_diagnostics_*.latest
+/.multimodal_tiles60_*.latest
+/.spatial20_inference.latest
+/.federated_tiles16.latest
 __pycache__/
 *.py[cod]
 /job.py.before-nvflare-fix
 /client.py.before-warmup-fix
+.umap-deps/
+.mpl/
+.numba/
+.umap-deps/
+
+# Documentation is part of the codebase and can be versioned.
+
+# Explicitly keep the local VM setup guide out of Git.
+/methylation/VM_LORA_ONLY_10_RUNS_ZH.md
+
+# Build artifacts and local credentials
+*.egg-info/
+build/
+dist/
+.env
+.env.*
+!.env.example
+
+# Private research data, weights, results, and handoff bundles (local only)
+/UMAP/umap_outputs/
+/outputs/
+/vm_backup/
+/return_results/
+*.svs
+*.h5
+*.hdf5
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.joblib
+*.pkl
+*.parquet
+*.rds
+*.RData
+*.zip
+*.tar.gz
+
+# Existing local explanatory notes, separate from the source handoff
+/docs/methylation_fl_explainer*.html
+/methylation/COMET_SUBTYPE.md
+/methylation/FUSION_ABLATIONS.md
+/methylation/FUSION_RUNBOOK.md
+
+# Repository documentation must be English; Chinese copies remain local only.
+*_ZH.*
+*_zh.*
+*.zh.*
+*.zh-CN.*
+/pipelines/medgemma_student/README.md
+/pipelines/silver_labels/README.md
+
+# Preserve main's removal of the old TARGET data directory.
+/target_data/
