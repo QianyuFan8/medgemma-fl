@@ -7,14 +7,14 @@ Public CLI wrappers call the installed `medgemma_fl` package; they do not duplic
 | Directory | Purpose |
 |---|---|
 | `train/` | Centralized training, federated job creation, and client training entry points |
-| [`inference/`](../inference/README.md) | Model predictions and patient-level validation/test evaluation |
+| `inference/` | Patient-level validation/test scoring, thresholding, and summaries |
 | `src/medgemma_fl/` | Models, LoRA, loss functions, DDP, and shared implementations |
-| [`data_preprocessing/`](../data_preprocessing/README.md) | Both modalities: methylation QC/panel selection and WSI/ABMIL/image preparation |
+| `data_preprocessing/` | Image and methylation cohort/input preparation; current teacher CpG selection lives inside its CV pipeline |
 | `pipelines/silver_labels/` | Patient splits, subtype policy, fold-local CpG selection, and Ridge teacher |
-| `pipelines/medgemma_student/` | DX download, fresh ABMIL, spatial16, and weighted student inputs |
-| [`experiments/`](../experiments/README.md) | Predefined comparison/run queues, including current silver federation and earlier ablations |
+| `pipelines/medgemma_student/` | Ordered DX/ABMIL/spatial16 workflow and weighted input export; MedGemma training runs through `train/` |
+| `experiments/` | Predefined comparison/run queues, including current silver federation and earlier ablations |
 | `scripts/` | Launchers, hardware benchmarks, checks, and private bundle construction |
-| [`tests/`](../tests/README.md) | Software unit/regression/integration tests, not the held-out patient cohort |
+| `tests/` | Software unit/regression/integration tests, not the held-out patient test cohort |
 | `docs/` | English documentation and entry-point migration map |
 | `methylation/` | Earlier R-based preprocessing and Ridge code |
 | `UMAP/` | Exploratory analysis code; generated results remain local |
@@ -22,27 +22,26 @@ Public CLI wrappers call the installed `medgemma_fl` package; they do not duplic
 
 `data/`, `runs/`, `logs/`, private inputs, weights, and backups are not source code and must not be committed.
 
-## Follow an input through the workflow
+## Methylation preprocessing: raw beta to a frozen CpG panel
 
-1. **Methylation:** raw beta measurements undergo QC; the teacher fits CpG
-   selection inside nested CV and exports a fixed 1,000-probe panel plus imputed
-   beta values. See [exact sources and artifacts](METHYLATION_PREPROCESSING.md).
-   The older `prepare_comet_subtype.py prepare` entry point uses a separate
-   top-fraction LIMMA protocol, not a fixed 1,000-probe rule.
-2. **Images and multimodal export:** the student workflow joins that panel with
-   WSI, fits fresh ABMIL on training patients, selects Spatial16 images, and
-   exports images plus CpG text with split/label-weight provenance.
-3. **Training:** `train/` launches a single centralized run or federated job.
-   `experiments/` schedules predeclared comparisons using those training entries.
-4. **Evaluation:** `inference/` scores saved adapters on validation and test
-   patients. `tests/` checks software behavior; passing it does not measure
-   prediction accuracy on those patients.
+The current 1,000-CpG step is documented in the
+[Ridge teacher statistical procedure](../pipelines/silver_labels/README_EN.md#statistical-procedure).
+It selects probe IDs, so each patient uses beta values at the same ordered probes
+in the final panel. Raw measurement QC is in `ridge_teacher/data/cache.py`;
+[`features/selection.py`](../pipelines/silver_labels/src/ridge_teacher/features/selection.py)
+and its adjacent `limma_select.R` implement variance/LIMMA selection.
+[`train/search.py`](../pipelines/silver_labels/src/ridge_teacher/train/search.py)
+fits selection, median imputation and scaling inside the teacher's nested CV,
+using training patients only. This is preprocessing, but it must stay inside CV
+rather than selecting a panel globally before splitting.
 
-The [`pipelines/` guide](../pipelines/README.md) describes the ordered teacher and
-student workflows. The student preparation CLI itself does not fine-tune
-MedGemma. The silver federated training queue is
-`experiments/run_silver_federated.py`. Directory paths are retained for existing
-VM commands; each directory now has a task-oriented guide.
+After final teacher refitting, `runner.py::export_panel` exports the fixed panel
+as `silver/paired_selected_cpg_beta_imputed.csv` with `panel_provenance.json`.
+The student workflow verifies exactly 1,000 probes and reuses the imputed beta
+values as CpG text; it does not reselect probes or use Ridge-standardized z-scores.
+The earlier `data_preprocessing/prepare_comet_subtype.py prepare` command calls
+`methylation/prepare.R` with a top-fraction rule (default 0.1%), so that older
+panel is not necessarily 1,000 probes. Keep the two experiment protocols distinct.
 
 ## Training code to read
 

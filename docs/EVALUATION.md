@@ -1,9 +1,5 @@
 # Validation and test scoring
 
-These are research evaluations on patient splits. The repository's `tests/`
-directory instead contains [software correctness tests](../tests/README.md).
-See the [inference entry-point map](../inference/README.md) for available scorers.
-
 Install the repository in the chosen CUDA environment first. Model access and
 private prepared inputs are supplied separately. These commands score saved
 adapters; they do not train, repartition patients, or refit the CpG panel.

@@ -2,12 +2,6 @@
 
 Use the [VM runbook](VM_DNANEXUS.md) for installation, DNAnexus authentication, data preparation, one/four-GPU benchmarks, and deployment.
 
-This package prepares student inputs. It consumes the teacher's frozen CpG panel
-([selection source and protocol](../../docs/METHYLATION_PREPROCESSING.md)) and does
-not select a new panel or fine-tune MedGemma. The training commands below run the
-separate `train/` entry points; the [experiment launchers](../../experiments/README.md)
-schedule comparisons, including weighted silver federation.
-
 ## Frozen experiment definition
 
 - Training: 91 patients, comprising 19 gold and 72 accepted silver labels. Validation and test each contain 20 gold-labeled patients.

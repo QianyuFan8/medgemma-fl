@@ -2,11 +2,6 @@
 
 This self-contained CPU workflow prepares patient-disjoint splits, compares variance and LIMMA CpG selection, fits Ridge logistic teachers, and exports labeled student inputs.
 
-For the exact path from raw beta measurements to the final 1,000-CpG panel and
-MedGemma text, see the [methylation preprocessing walkthrough](../../docs/METHYLATION_PREPROCESSING.md).
-It distinguishes fold-local teacher selection from frozen student transforms
-and the earlier gold-only top-fraction panel.
-
 ## Cohort policy
 
 The v4 policy permits only ERMS/ARMS patients in any training dataset. Unknown or other subtypes are excluded from fitting, including teacher, gold student, and silver student training.
