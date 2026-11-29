@@ -57,7 +57,7 @@ def refit(data_dir, labels, risk, output):
     return receipt
 
 
-def join_predictions(coordinates, metadata, cohort, predictions):
+def join_predictions(coordinates, metadata, cohort, predictions, modality="cpg"):
     """Keep every array and coordinate; propagate reviewed patient scores explicitly."""
     d, meta, c, pred = [x.copy() for x in (coordinates, metadata, cohort, predictions)]
     required = {'sample_id','sample_type','Subtype Use For Clustering','UMAP1','UMAP2','Risk'}
@@ -67,6 +67,8 @@ def join_predictions(coordinates, metadata, cohort, predictions):
         raise ValueError('Invalid original patient-tumor coordinates')
     if not meta.Sentrix_ID.is_unique or not c.patient_id.is_unique or not pred.patient_id.is_unique:
         raise ValueError('Duplicate sample or patient join keys')
+    if modality not in {'cpg', 'he'}:
+        raise ValueError('Expected cpg or he modality')
     target = c[c.role.eq('target')]
     if not target.subtype.eq('ARMS').all() or not target.clinical_risk.eq('Missing').all():
         raise ValueError('Only reviewed unlabeled ARMS targets can receive predictions')
@@ -84,7 +86,10 @@ def join_predictions(coordinates, metadata, cohort, predictions):
                 left_on='sample_id', right_on='Sentrix_ID', how='left', validate='one_to_one', sort=False)
     if d.patient_id.isna().any():
         raise ValueError('An original array has no patient mapping')
-    d = d.merge(target[['patient_id','sentrix_id']].rename(columns={'sentrix_id':'prediction_input_array'}),
+    input_key = 'sentrix_id' if modality == 'cpg' else 'he_sample_id'
+    if modality == 'he' and ('Sample ID' not in d or input_key not in target):
+        raise ValueError('H&E overlay requires original COMET Sample ID and reviewed he_sample_id')
+    d = d.merge(target[['patient_id',input_key]].rename(columns={input_key:'prediction_input_array'}),
                 on='patient_id', how='left', validate='many_to_one', sort=False)
     d = d.merge(pred[['patient_id','score_high','predicted_risk','fraction_fold_models_high']],
                 on='patient_id', how='left', validate='many_to_one', sort=False)
@@ -93,13 +98,14 @@ def join_predictions(coordinates, metadata, cohort, predictions):
         raise ValueError('Prediction would overwrite observed risk or a non-ARMS array')
     if not np.array_equal(d[['UMAP1','UMAP2']].to_numpy(), original_xy):
         raise ValueError('Original coordinates or order changed')
-    d['prediction_scope'] = np.where(~has, 'No prediction', np.where(d.sample_id.eq(d.prediction_input_array),
+    d['prediction_scope'] = np.where(~has, 'No prediction', np.where(d['sample_id' if modality == 'cpg' else 'Sample ID'].eq(d.prediction_input_array),
         'Scored representative array', 'Same-patient score propagated; array not separately scored'))
     d['display_risk'] = d.Risk.replace('', 'No risk label')
     d.loc[has,'display_risk'] = 'ARMS predicted ' + d.loc[has,'predicted_risk']
     visible = set(d.loc[has,'patient_id'])
     counts = d.groupby('display_risk').agg(arrays=('sample_id','size'), patients=('patient_id','nunique')).reset_index()
-    audit = dict(n_arrays=len(d), n_patients=d.patient_id.nunique(), coordinates_unchanged=True,
+    d['prediction_modality'] = modality
+    audit = dict(modality=modality, n_arrays=len(d), n_patients=d.patient_id.nunique(), coordinates_unchanged=True,
         predictions_total=len(pred), predicted_patients_visible=len(visible),
         prediction_patients_not_on_original_map=sorted(set(pred.patient_id)-visible),
         predicted_arrays=int(has.sum()), representative_arrays=int(d.prediction_scope.eq('Scored representative array').sum()),
@@ -111,6 +117,14 @@ def join_predictions(coordinates, metadata, cohort, predictions):
     return d, audit
 
 
+def scatter_primary_subtypes(ax, xy, labels, title):
+    """Group non-ERMS/ARMS labels for display without changing source metadata."""
+    labels = labels.where(labels.isin(['ERMS', 'ARMS']), 'Other')
+    legacy()._scatter(ax, xy, labels, ['Other', 'ERMS', 'ARMS'],
+                      ['ERMS', 'ARMS', 'Other'],
+                      {'ERMS': '#2ca02c', 'ARMS': '#1f77b4', 'Other': '#bdbdbd'}, title)
+
+
 def plot_overlay(table, output, n_cpgs):
     import matplotlib
     matplotlib.use('Agg')
@@ -119,13 +133,13 @@ def plot_overlay(table, output, n_cpgs):
     xy = table[['UMAP1','UMAP2']].to_numpy()
     out = Path(output)
     fig, axes = plt.subplots(1,2,figsize=(16.4,6.3),layout='constrained',sharex=True,sharey=True)
-    m.scatter_by_subtype(axes[0],xy,table[m.SUBTYPE_COL],f'Original subtype labels ({n_cpgs:,} selected features)')
+    scatter_primary_subtypes(axes[0],xy,table[m.SUBTYPE_COL],f'Original subtype labels ({n_cpgs:,} selected features)')
     m.scatter_by_risk(axes[1],xy,table.Risk.replace('',np.nan),'Original observed clinical risk')
     fig.suptitle(f'COMET patient-tumor UMAP: original map ({len(table)} arrays; subtype n >= 10)')
     for ext in ['png','pdf']: fig.savefig(out/f'original_reference.{ext}',dpi=200)
     plt.close(fig)
     fig, axes = plt.subplots(1,2,figsize=(16.4,7.2),layout='constrained',sharex=True,sharey=True)
-    m.scatter_by_subtype(axes[0],xy,table[m.SUBTYPE_COL],'Original subtype labels')
+    scatter_primary_subtypes(axes[0],xy,table[m.SUBTYPE_COL],'Original subtype labels')
     ax=axes[1]
     groups=['No risk label','Low','Int','High','ARMS predicted Low','ARMS predicted High']
     for label in groups:
@@ -149,10 +163,10 @@ def plot_overlay(table, output, n_cpgs):
     plt.close(fig)
 
 
-def overlay(coordinates, meta, cohort, predictions, output, cp_grid):
+def overlay(coordinates, meta, cohort, predictions, output, cp_grid, modality='cpg'):
     out=Path(output)
     d,audit=join_predictions(pd.read_csv(coordinates),pd.read_csv(meta,sep='\t'),
-                            pd.read_csv(cohort,keep_default_na=False),pd.read_csv(predictions))
+                            pd.read_csv(cohort,keep_default_na=False),pd.read_csv(predictions),modality)
     n_cpgs=len(pd.read_csv(cp_grid,usecols=['cpg_id']))
     out.mkdir(parents=True,exist_ok=False)
     d.to_csv(out/'original_umap_with_predictions.csv',index=False)
@@ -173,6 +187,7 @@ def main():
     for arg in ['data-dir','labels','risk','output']: r.add_argument('--'+arg,required=True)
     r=sub.add_parser('overlay',help='Redraw and recolor supplied original coordinates; never refit')
     for arg in ['coordinates','meta','cohort','predictions','output','cp-grid']: r.add_argument('--'+arg,required=True)
+    r.add_argument('--modality',choices=['cpg','he'],default='cpg')
     a=vars(p.parse_args());command=a.pop('command')
     print(json.dumps(refit(**a) if command=='refit' else overlay(**a),indent=2))
 

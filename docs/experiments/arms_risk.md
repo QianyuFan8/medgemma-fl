@@ -187,3 +187,45 @@ independent validation set. Neither its feature panel nor its coordinates are
 fed into the risk classifier or used to retune scores. The earlier source-only
 UMAP remains a separate diagnostic; it should not be presented as a
 reproduction of the historical full-cohort figure.
+
+### Completing H&E on Colab and comparing modalities
+
+Use `notebooks/arms_risk_he_colab.ipynb` in a **private** notebook copy. It adds
+missing frozen H-Optimus-1 bags to the verified pooled cache, prioritizing all
+source patients before ARMS targets. `experiments/encode_risk_he.py` downloads
+one WSI at a time from private, short-lived per-file links (or reads local SVS),
+writes validated bags atomically, records hashes and timing, and resumes without
+re-encoding completed slides. Download checkpoint bags after each batch. No URLs,
+patient-level results, private bundles or model weights belong in this repository.
+The existing `pipelines.medgemma_student.dnanexus.inventory` freezes exact cloud
+IDs and sizes before preparing any links. Local `dx login` and model access are
+separate from browser login; do not put credentials in notebooks or manifests.
+
+Keep the archived feature recipe: 224 px at 0.5 microns/pixel, Bioptimus
+normalization, at most 4,000 tissue tiles, seed 20261011, frozen H-Optimus-1,
+mean pooling. The encoder is credited to Bioptimus; see its
+[official model card and license](https://huggingface.co/bioptimus/H-optimus-1).
+Do not silently substitute another encoder into the existing pooled cache.
+Start with one slide and inspect the actual Colab compute-unit meter. Batch time
+limits are checked between slides and cannot enforce an account-level spending
+cap; leave a margin and disconnect GPU when extraction is finished.
+
+`UMAP/explore_arms_risk.py overlay --modality he` distinguishes the reviewed
+H&E sample from repeated same-patient methylation arrays. Both overlay modes
+preserve the exact original coordinates and observed risk labels. The left panel
+groups RMS NOS, Spindle and Unknown as gray **Other** (display only; underlying
+subtype metadata is unchanged). Compare completed overlay CSVs with:
+
+```bash
+python UMAP/compare_arms_risk.py \
+  --cpg-overlay /private/cpg_map/original_umap_with_predictions.csv \
+  --he-overlay /private/he_map/original_umap_with_predictions.csv \
+  --output /private/comparison
+```
+
+The comparison shows all available predictions for each modality and a separate
+common-patient panel and patient-level agreement table. Missing H&E predictions
+remain gray, never Low. Repeated arrays do not increase the patient count. Report
+source OOF metrics with their different cohort sizes and High counts; they do not
+establish which modality performs better on ARMS. Without ARMS risk labels,
+prediction agreement is not accuracy and UMAP separation is not validation.
