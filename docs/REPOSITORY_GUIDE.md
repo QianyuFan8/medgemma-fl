@@ -32,8 +32,19 @@ Public CLI wrappers call the installed `medgemma_fl` package; they do not duplic
 - `training_performance.py`, `training_benchmark.py`, and `training_cache.py` handle hardware settings, timing, and preprocessing caches.
 - `adapter_scope.py` controls trainable LoRA scope; `model.py` loads models.
 - `job_packaging.py` includes package sources in exported NVFlare jobs.
+- `fusion_splits.py` validates patient identity and actual client placement. The
+  `scripts/check_fusion_splits.py` entry point delegates to this installed module.
+- `methylation/` is also a resource package: Python preparation and Ridge evaluation
+  resolve its R scripts through `importlib.resources`, including in wheel installs.
 
-The current gold/silver weighted workflow targets centralized student training; it is not automatically supported by every federated method.
+The gold/silver weighted workflow supports centralized student training and the
+dedicated [silver federated queue](experiments/silver_federated.md): IID FedAvg,
+skew FedAvg, and skew FedLC. The silver discount is applied in the local loss;
+server aggregation remains record-count weighted. This does not imply support for
+every possible federated algorithm. The queue simulates sites on one VM.
+
+Use the [evaluation guide](EVALUATION.md) for separate validation/test candidate
+scoring and the [testing guide](TESTING.md) for CPU, R, and wheel checks.
 
 ## Installation and migration
 

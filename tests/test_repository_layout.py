@@ -21,7 +21,9 @@ class RepositoryLayoutTests(unittest.TestCase):
         old=set(mapping['imports'])
         for file in (ROOT/'src').rglob('*.py'):
             for n in ast.walk(ast.parse(file.read_text())):
-                if isinstance(n,ast.ImportFrom) and not n.level:self.assertNotIn(n.module,old,str(file))
+                if isinstance(n,ast.ImportFrom) and not n.level:
+                    self.assertNotIn(n.module,old,str(file))
+                    self.assertFalse((n.module or '').startswith('scripts.'), str(file))
 
     def test_shell_embedded_python_uses_package_imports(self):
         old=set(json.loads((ROOT/'docs/entrypoint_migration.json').read_text())['imports'])
@@ -34,6 +36,8 @@ class RepositoryLayoutTests(unittest.TestCase):
     def test_public_cli_and_legacy_dispatch_work_from_another_directory(self):
         with tempfile.TemporaryDirectory() as td:
             for script,args in [('train/centralized.py',[]),('inference/medgemma.py',[]),
+                                ('experiments/run_silver_federated.py',[]),
+                                ('scripts/check_fusion_splits.py',[]),
                                 ('data_preprocessing/prepare_multiimage_diagnostics.py',[]),
                                 ('scripts/legacy_entrypoint.py',['train_centralized.py'])]:
                 result=subprocess.run([sys.executable,str(ROOT/script),*args,'--help'],cwd=td,

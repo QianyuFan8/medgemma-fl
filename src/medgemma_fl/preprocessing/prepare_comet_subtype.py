@@ -8,6 +8,7 @@ or simulated-federated (several clients).
 from __future__ import annotations
 
 import argparse
+from importlib.resources import files
 from collections import Counter, defaultdict
 import csv
 import hashlib
@@ -228,7 +229,7 @@ def prepare(a):
     env.pop("R_HOME", None)
     if a.r_library:
         env["R_LIBS_USER"] = str(Path(a.r_library).resolve())
-    subprocess.run([a.rscript, str(Path(__file__).resolve().parents[3] / "methylation/prepare.R"), str(config)], env=env, check=True)
+    subprocess.run([a.rscript, str(files("methylation").joinpath("prepare.R")), str(config)], env=env, check=True)
     dump(out / "cohort_provenance.json", {**report, "reviewed_labels_confirmed_by_user": True,
                                           "require_slide": a.require_slide, "qc_mode": a.qc_mode})
     features = read_tsv(out / "features.tsv")

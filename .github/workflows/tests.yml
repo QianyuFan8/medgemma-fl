@@ -1,0 +1,67 @@
+name: Functional tests
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cpu:
+    name: CPU regression and wheel installation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      HF_HUB_OFFLINE: "1"
+      WANDB_MODE: disabled
+      OMP_NUM_THREADS: "2"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-test.txt
+      - name: Install CPU dependencies and package
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements-test.txt
+          python -m pip install -e . --no-deps
+      - name: Run regression suite (including two-process Gloo)
+        run: python -m unittest discover -s tests -v
+      - name: Build and test the wheel outside the checkout
+        run: |
+          python -m build --wheel
+          python scripts/check_wheel_install.py dist/*.whl
+
+  r-integration:
+    name: R preparation, Ridge and silver teacher
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      RUN_R_INTEGRATION: "1"
+      HF_HUB_OFFLINE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pipelines/silver_labels/requirements.txt
+      - name: Install R and statistical packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends r-base r-bioc-limma r-cran-matrixstats r-cran-data.table r-cran-jsonlite r-cran-glmnet
+          Rscript --vanilla -e 'stopifnot(all(vapply(c("limma","matrixStats","data.table","jsonlite","glmnet"), requireNamespace, logical(1), quietly=TRUE)))'
+      - name: Install Python teacher dependencies and package
+        run: |
+          python -m pip install -r pipelines/silver_labels/requirements.txt Pillow
+          python -m pip install -e . --no-deps
+      - name: Run teacher and R integration tests on synthetic data
+        run: |
+          python -m unittest discover -s pipelines/silver_labels/tests -v
+          python -m unittest discover -s tests -p test_comet_subtype.py -v

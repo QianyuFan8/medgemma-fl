@@ -46,6 +46,7 @@ class SnapshotTests(unittest.TestCase):
             self.assertIn('save_rounds',text)
             self.assertTrue(list(Path(td).rglob('federated_snapshots.py')))
             self.assertTrue(list(Path(td).rglob('client_gpu_lock.py')))
+            self.assertTrue(list(Path(td).glob('export/**/custom/medgemma_fl/fusion_splits.py')))
             self.assertTrue(list(Path(td).glob('export/**/custom/medgemma_fl/training/client.py')))
             for config in Path(td).rglob('config_fed_client.json'):
                 components=json.loads(config.read_text())['components']

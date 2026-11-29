@@ -9,6 +9,9 @@ Centralized and federated MedGemma LoRA/QLoRA experiments for pediatric RMS FOXO
 - [VM setup, DNAnexus download and one/four-GPU tests](pipelines/medgemma_student/VM_DNANEXUS.md)
 - [DDP and performance settings](docs/TRAINING_PERFORMANCE.md)
 - [Ridge teacher handoff](pipelines/silver_labels/README_EN.md)
+- [Weighted silver-label federated experiments](docs/experiments/silver_federated.md)
+- [Validation and test scoring](docs/EVALUATION.md)
+- [CPU, R, and installed-wheel tests](docs/TESTING.md)
 
 ## Layout
 
@@ -46,6 +49,19 @@ python -m pipelines.medgemma_student --help
 ```
 
 Public entry points call the implementation in `src/medgemma_fl/`; they do not contain a second copy of the training logic. Imports use the `medgemma_fl` namespace. The editable install deliberately does not choose or replace your PyTorch/CUDA runtime. The Ridge handoff remains independently runnable with `pipelines/silver_labels/run.sh`.
+
+The gold/silver student supports centralized training and the dedicated IID FedAvg,
+skew FedAvg, and skew FedLC experiment queue. Its launcher is
+`python experiments/run_silver_federated.py --help`. Training and classification
+evaluation are separate commands; use the evaluation guide after saving adapters.
+This code supports simulated sites and client-internal DDP, not a completed
+multi-hospital deployment or an asserted multi-GPU speedup.
+
+Shared patient/split validation is installed as `medgemma_fl.fusion_splits`, and
+the R preparation/evaluation scripts ship as package resources. A manual
+`PYTHONPATH` adjustment is not required after installation. From another directory,
+use installed commands or `python -m medgemma_fl.experiments.run_silver_federated`;
+relative wrapper paths such as `train/centralized.py` still refer to the checkout.
 
 ## Migration
 

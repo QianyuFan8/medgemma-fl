@@ -43,3 +43,16 @@ CUDA_VISIBLE_DEVICES=0,1,2,3 torchrun --standalone --nproc_per_node=4 train/cent
 ```
 
 Run inside tmux and use a new output directory. Candidate-answer validation/test scoring is a separate step. CPU tests and exported-job checks do not establish CUDA performance or four-GPU speedup.
+
+## Federation and evaluation
+
+The same frozen gold/silver export can be partitioned for the
+[weighted silver federated queue](../../docs/experiments/silver_federated.md).
+It starts from the base model, not the centralized checkpoint, and preserves the
+gold holdouts and loss weights. Its three configurations are IID FedAvg, skew
+FedAvg, and skew FedLC. Install this checkout before invoking the launcher.
+
+Follow [Validation and test scoring](../../docs/EVALUATION.md) for the centralized
+`final.pt` or federated `round-NNN.pt` checkpoints. Choose checkpoints using
+validation or a fixed schedule; evaluate the selected checkpoint on test without
+changing its inputs, threshold or selection rule.

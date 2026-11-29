@@ -9,7 +9,7 @@ import shutil
 
 from medgemma_fl.fusion_identity import validate_patient_rows
 from medgemma_fl.preprocessing.prepare_comet_subtype import export, read_tsv, write_tsv
-from scripts.check_fusion_splits import inspect, inspect_clients
+from medgemma_fl.fusion_splits import inspect, inspect_clients
 
 
 def select_tiny_records(rows, seed=20261101, per_class=4):

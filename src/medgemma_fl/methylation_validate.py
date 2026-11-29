@@ -15,7 +15,7 @@ def validate_clients(data_dir, n_clients, require_patient_groups=False):
     if task["n_clients"] != n_clients:
         raise ValueError("Client count differs from prepared dataset")
     if require_patient_groups and task.get('task') == 'comet_fusion':
-        from scripts.check_fusion_splits import inspect, inspect_clients
+        from medgemma_fl.fusion_splits import inspect, inspect_clients
         inspect_clients(root.parent, inspect(root.parent))
     if task.get('panel_mode') == 'shared':
         if task['panel_id'] != panel_fingerprint(task['probes']):

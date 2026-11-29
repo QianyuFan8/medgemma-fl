@@ -4,6 +4,8 @@ import json
 import os
 from pathlib import Path
 import random
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -302,6 +304,23 @@ class PipelineTests(unittest.TestCase):
             lenient = json.loads((root / "prep_lenient/selection_summary.json").read_text())
             strict = json.loads((root / "prep_strict/selection_summary.json").read_text())
             self.assertGreaterEqual(lenient["passing_training_probe_qc"], strict["passing_training_probe_qc"])
+            # Exercise the public Ridge evaluator's packaged R resource path,
+            # not just the R script in isolation or its --help parser.
+            data = export(argparse.Namespace(prepared=root / 'prep_lenient', output=root / 'ridge_data',
+                modality='methylation', partition='iid', n_clients=1,
+                dominant_fraction=0.8, montage_dir=None, seed=3))
+            for split in ('validation', 'test'):
+                out = root / f'ridge_{split}'
+                command = [sys.executable, '-I', '-m', 'medgemma_fl.evaluation.evaluate_subtype',
+                           'ridge', '--data-dir', str(data), '--output', str(out), '--split', split,
+                           '--rscript', os.environ.get('RSCRIPT', 'Rscript')]
+                if os.environ.get('R_LIBRARY'):
+                    command += ['--r-library', os.environ['R_LIBRARY']]
+                result = subprocess.run(command, cwd=root, text=True, capture_output=True, timeout=90)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                report = json.loads((out / 'evaluation.json').read_text())
+                self.assertEqual(report['split'], split)
+                self.assertTrue((out / 'predictions.csv').is_file())
 
 
 if __name__ == "__main__":

@@ -19,8 +19,10 @@ medgemma-student = "pipelines.medgemma_student.__main__:main"
 
 [tool.setuptools.packages.find]
 where = ["src", "."]
-include = ["medgemma_fl*", "data_preprocessing*", "pipelines*"]
+include = ["medgemma_fl*", "data_preprocessing*", "pipelines*", "methylation*"]
 exclude = ["pipelines.silver_labels.tests*"]
 
 [tool.setuptools.package-data]
 "pipelines.silver_labels.src.ridge_teacher.features" = ["*.R"]
+
+"methylation" = ["*.R"]

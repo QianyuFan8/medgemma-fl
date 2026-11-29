@@ -12,7 +12,7 @@ from medgemma_fl.methylation_utils import panel_fingerprint
 from medgemma_fl.preprocessing.prepare_comet_subtype import write_tsv
 from medgemma_fl.preprocessing.prepare_central_diagnostics import make_plan, prepare, select_tiny_records
 from medgemma_fl.experiments.run_central_diagnostics import train_command, verify_training, evaluation_command, run_experiment
-from scripts.check_fusion_splits import inspect, inspect_clients
+from medgemma_fl.fusion_splits import inspect, inspect_clients
 from test_training_args import load_builder
 from types import SimpleNamespace
 

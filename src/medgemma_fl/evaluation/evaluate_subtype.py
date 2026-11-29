@@ -11,6 +11,7 @@ uses the higher-scoring candidate as the hard label, independently of generation
 from __future__ import annotations
 
 import argparse
+from importlib.resources import files
 import csv
 import json
 import os
@@ -185,7 +186,7 @@ def main():
         env.pop("R_HOME", None)
         if args.r_library:
             env["R_LIBS_USER"] = str(Path(args.r_library).resolve())
-        subprocess.run([args.rscript, str(Path(__file__).parent / "methylation/ridge.R"), str(root), str(out), args.split],
+        subprocess.run([args.rscript, str(files("methylation").joinpath("ridge.R")), str(root), str(out), args.split],
                        env=env, check=True)
         rows = read_predictions(out / "predictions.csv")
         # Ridge ignores images: it scores the same patients from the methylation columns only.

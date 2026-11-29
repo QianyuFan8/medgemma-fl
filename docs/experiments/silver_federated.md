@@ -34,6 +34,9 @@ inspect `site_patient_counts.json` for realized counts.
 
 Run from the repository root after activating the CUDA environment. `SOURCE`
 is the verified centralized student export, and `FL_DATA` must be a new path.
+Install the checkout with `python -m pip install -e . --no-deps`; no extra
+`PYTHONPATH` setting is needed. The historical v4 bundle contains a frozen source
+snapshot, so rebuilding it is required to include later packaging fixes.
 
 ```bash
 python data_preprocessing/prepare_federated_tiles16.py --source "$SOURCE" --output "$FL_DATA"
@@ -70,3 +73,5 @@ Holdout scoring is separate from training. Score all requested global
 checkpoints on the unchanged validation set with POS/NEG candidate scoring and
 threshold 0.5. Choose checkpoints using validation, then report the corresponding
 test scores. Test labels must not influence training, calibration, or selection.
+Concrete commands for both splits and checkpoint formats are in the
+[evaluation guide](../EVALUATION.md).
