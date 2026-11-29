@@ -42,6 +42,7 @@ class HEWorkflowTests(unittest.TestCase):
         self.assertEqual(d.iloc[1].prediction_scope,'Scored representative array')
         self.assertEqual(a['representative_arrays'],2)
 
+    @unittest.skipUnless(importlib.util.find_spec("matplotlib"), "Plotting is covered by the risk CI environment")
     def test_comparison_counts_patients_and_rejects_shifted_coordinates(self):
         args=self.inputs();c,_=join_predictions(*args)
         args[3].loc[0,['score_high','predicted_risk']]=[.1,'Low']
