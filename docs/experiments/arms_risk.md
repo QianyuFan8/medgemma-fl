@@ -235,3 +235,20 @@ For Colab throughput, `encode_risk_he.py` also accepts `--batch-size` and
 actual GPU memory and runtime. These settings are recorded in every bag receipt;
 the encoder, tile sampling, resolution, and normalization remain fixed. Progress
 is printed every approximately 500 tiles.
+
+### Paired source-modality comparison
+
+The primary CpG and H&E runs can have different source cohort sizes. For an
+auxiliary comparison on identical labeled patients and identical CV splits, run:
+
+```bash
+PYTHONPATH=src python experiments/compare_risk_source_modalities.py \
+  --cpg-cache /private/cpg_cache --he-cache /private/he_complete_cache \
+  --output /private/paired_source_comparison
+```
+
+This intersects the observed source patients, verifies labels, fixes the row order,
+and asserts identical patient/fold assignments across modalities. It retains the
+predeclared hyperparameters and excludes ARMS from fitting and evaluation. It does
+not replace the primary ARMS predictions. Few High patients still prevent a strong
+claim of one modality's superiority.
