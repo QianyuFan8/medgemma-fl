@@ -1,5 +1,9 @@
 # Testing and installed-package checks
 
+`tests/` means software tests, not the held-out patient test cohort. Saved-model
+validation/test prediction metrics are computed through `inference/`; see
+[patient-level evaluation](EVALUATION.md).
+
 These tests use synthetic inputs, local tiny models and simulated clients. They
 do not download MedGemma weights, access patient data, start a VM, or establish
 CUDA performance. CPU dependencies are maintained separately from the historical

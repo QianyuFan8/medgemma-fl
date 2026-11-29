@@ -5,6 +5,9 @@ Centralized and federated MedGemma LoRA/QLoRA experiments for pediatric RMS FOXO
 ## Start here
 
 - [Repository and code guide](docs/REPOSITORY_GUIDE.md)
+- [Data preprocessing: methylation and images](data_preprocessing/README.md)
+- [Raw beta to the 1,000-CpG panel and MedGemma text](docs/METHYLATION_PREPROCESSING.md)
+- [Multi-stage workflows](pipelines/README.md) and [experiment launchers](experiments/README.md)
 - [Current gold/silver student pipeline](pipelines/medgemma_student/README_EN.md)
 - [VM setup, DNAnexus download and one/four-GPU tests](pipelines/medgemma_student/VM_DNANEXUS.md)
 - [DDP and performance settings](docs/TRAINING_PERFORMANCE.md)
@@ -22,19 +25,27 @@ src/medgemma_fl/           Actual model, training, loss, DDP and shared implemen
   training/               Centralized loop, NVFlare job builder and local client loop
   evaluation/             Evaluation and scoring implementation
   preprocessing/          Cohort and input preparation implementation
-  experiments/            Historical experiment queue implementation
+  experiments/            Predefined comparison and run-queue implementation
 pipelines/
   silver_labels/          Patient splits, fold-local CpG selection, Ridge and silver labels
   medgemma_student/       DX → H-Optimus → new ABMIL → spatial16 → student inputs
-data_preprocessing/      WSI/ABMIL tools and cohort/input preparation CLIs
-experiments/              Historical ablation queue CLIs
+data_preprocessing/       Methylation/image preparation guide and individual tool CLIs
+experiments/              Comparison launchers, including current silver federation
 scripts/                  Shell launchers, VM preparation, checks and bundle creation
-tests/                    Regression tests
+tests/                    Software unit/regression/integration tests, not patient test data
 docs/                     Usage, architecture and performance documentation
 methylation/              Earlier R-based preprocessing/Ridge scripts
 UMAP/                     Earlier exploratory analysis (outputs stay local)
 assets/                   Documentation figures
 ```
+
+CpG selection is preprocessing too: the current 1,000-probe selector is fitted
+inside teacher cross-validation in `pipelines/silver_labels/`, then frozen for
+student input preparation. `pipelines/medgemma_student/` exports inputs;
+`train/` fine-tunes MedGemma; `experiments/` schedules predefined training/scoring
+comparisons. Real patient validation/test scoring uses `inference/`, while
+`tests/` checks software correctness. Follow the linked directory guides above
+for the complete flow and commands.
 
 ## Install and use
 
