@@ -30,7 +30,10 @@ batch size. There is no promised GPU model or fixed unit-to-hour conversion:
 [Colab availability and limits](https://research.google.com/colaboratory/faq.html).
 
 The [Colab notebook](../../notebooks/arms_risk_exploration.ipynb) accepts the private
-local handoff bundle and full raw beta inputs. Its optional image-encoding step
+local handoff bundle and full raw beta inputs. If the bundle includes a full-probe
+CpG cache, the notebook verifies its content hashes and cohort identity and
+reuses it without requiring another raw-matrix upload. Feature selection still
+happens inside each training fold. Its optional image-encoding step
 is disabled initially. Existing pooled vectors can be combined with newly
 encoded bags, without uploading every historical H5 file again.
 
