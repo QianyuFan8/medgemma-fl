@@ -123,8 +123,14 @@ def embed_slide(slide_path, out_path, model, transform, dim, args, device):
     loader = torch.utils.data.DataLoader(dataset, batch_size=args.batch_size, num_workers=args.num_workers, shuffle=False)
     feats = np.zeros((len(coords), dim), dtype=np.float32)
     with torch.inference_mode(), torch.autocast(device_type=device.type, dtype=torch.float16, enabled=device.type == "cuda"):
+        progress_every = getattr(args, 'progress_every', 0)
+        next_progress = progress_every
         for batch, idx in loader:
             feats[idx.numpy()] = model(batch.to(device)).float().cpu().numpy()
+            done = int(idx[-1]) + 1
+            if progress_every and (done >= next_progress or done == len(coords)):
+                print(f'{slide_path.stem}: {done}/{len(coords)} tiles', flush=True)
+                next_progress = done + progress_every
     with h5py.File(out_path, "w") as f:
         f.create_dataset("feats", data=feats)
         f.create_dataset("coords", data=coords)

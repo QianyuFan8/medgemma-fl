@@ -229,3 +229,9 @@ remain gray, never Low. Repeated arrays do not increase the patient count. Repor
 source OOF metrics with their different cohort sizes and High counts; they do not
 establish which modality performs better on ARMS. Without ARMS risk labels,
 prediction agreement is not accuracy and UMAP separation is not validation.
+
+For Colab throughput, `encode_risk_he.py` also accepts `--batch-size` and
+`--num-workers`. Begin conservatively (4 and 0), then increase after checking
+actual GPU memory and runtime. These settings are recorded in every bag receipt;
+the encoder, tile sampling, resolution, and normalization remain fixed. Progress
+is printed every approximately 500 tiles.

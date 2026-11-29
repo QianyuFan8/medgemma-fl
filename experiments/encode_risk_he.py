@@ -44,8 +44,11 @@ def valid_bag(path, slide_id):
         return len(x)
 
 
-def encode(coverage, output, slide_dir=None, links=None, limit=1, max_minutes=30):
+def encode(coverage, output, slide_dir=None, links=None, limit=1, max_minutes=30,
+           batch_size=4, num_workers=0):
     if limit<1 or max_minutes<=0: raise ValueError('Specify a positive batch and time limit')
+    if batch_size < 1 or num_workers < 0:
+        raise ValueError('batch_size must be positive and num_workers nonnegative')
     import h5py
     import torch
     if not torch.cuda.is_available(): raise RuntimeError('Select a Colab GPU runtime for frozen extraction')
@@ -70,11 +73,13 @@ def encode(coverage, output, slide_dir=None, links=None, limit=1, max_minutes=30
     model,transform,dim=mod.load_encoder('hf-hub:bioptimus/H-optimus-1',torch.device('cuda'),'bioptimus')
     if dim!=1536: raise ValueError('Encoder dimension differs from cached H-Optimus-1')
     args=SimpleNamespace(assume_mpp=None,tile=224,target_mpp=.5,coords_dir=None,
-        sat_thresh=8,tissue_frac=.5,max_tiles=4000,seed=20261011,batch_size=4,num_workers=0,
+        sat_thresh=8,tissue_frac=.5,max_tiles=4000,seed=20261011,batch_size=batch_size,num_workers=num_workers,
+        progress_every=500,
         model='hf-hub:bioptimus/H-optimus-1',norm='bioptimus')
     for row in todo:
         if (time.monotonic()-started)/60>=max_minutes:
             print('Time budget reached between slides; rerun to resume');break
+        print(f'Start {row.slide_id} ({row.role})',flush=True)
         name=f'{row.slide_id}.svs'; local=Path(slide_dir)/name if slide_dir else None
         owned=False; t=time.monotonic()
         if not (local and local.is_file()):
@@ -97,6 +102,7 @@ def encode(coverage, output, slide_dir=None, links=None, limit=1, max_minutes=30
         from medgemma_fl.risk.cohort import digest
         image_sha=digest(local)
         download_seconds=time.monotonic()-t;t_encode=time.monotonic()
+        print(f'{row.slide_id}: WSI verified; extracting features',flush=True)
         partial=out/f'{row.slide_id}.partial.h5'; final=out/f'{row.slide_id}.h5'
         n,_,_=mod.embed_slide(local,partial,model,transform,dim,args,torch.device('cuda'))
         with h5py.File(partial,'a') as b:
@@ -120,4 +126,6 @@ if __name__=='__main__':
     for name in ['slide-dir','links']:p.add_argument('--'+name)
     p.add_argument('--limit',type=int,default=1)
     p.add_argument('--max-minutes',type=float,default=30)
+    p.add_argument('--batch-size',type=int,default=4)
+    p.add_argument('--num-workers',type=int,default=0)
     encode(**vars(p.parse_args()))
