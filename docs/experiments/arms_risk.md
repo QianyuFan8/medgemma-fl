@@ -134,3 +134,56 @@ label transfer, raw detection QC, frozen pooling, missing source assets, cache
 integrity, source-only feature fitting, target isolation and real UMAP export.
 Feature selection/imputation/scaling stay inside each training fold, following
 [scikit-learn's leakage guidance](https://scikit-learn.org/stable/common_pitfalls.html).
+
+## Overlay predictions on the original full-cohort UMAP
+
+For the report-style view, use `UMAP/explore_arms_risk.py`. This composes the
+existing `UMAP/umap_patient_tumor_subtype.py` instead of fitting a new map on the
+small risk-training cohort. The `refit` command runs the historical EDA from raw
+beta with explicit file paths, records input/code hashes and package versions,
+and writes a new directory. It retains the original algorithm: patient-tumor
+arrays, subtype groups with at least 10 arrays, top 5% variance features with
+95% coverage, median imputation, Euclidean UMAP, 15 neighbors, min_dist 0.1 and
+seed 42. This historical beta-only EDA does not apply the risk classifier's
+detection-p masking or fold-specific 1,000-CpG selection.
+
+```bash
+python UMAP/explore_arms_risk.py refit \
+  --data-dir /path/to/Capstone \
+  --labels /path/to/Capstone/COMET_RMS.xlsx \
+  --risk '/path/to/Capstone/COMET JCO Table S4 REV.xlsx' \
+  --output /path/to/new_original_umap
+
+python UMAP/explore_arms_risk.py overlay \
+  --coordinates /path/to/original/comet_patient_tumor_umap_risk.csv \
+  --cp-grid /path/to/original/comet_patient_tumor_top5pct_cpgs.csv \
+  --meta /path/to/Capstone/RMSs_meta.txt \
+  --cohort /path/to/reviewed_cohort/cohort.csv \
+  --predictions /path/to/cpg_run/arms_predictions.csv \
+  --output /path/to/new_original_overlay
+```
+
+`overlay` never fits or transforms UMAP. It preserves every supplied coordinate,
+array and row order, redraws the original subtype/risk reference, and overlays
+risk predictions as triangles while retaining observed labels as circles.
+Green means Low, yellow means Intermediate, red means High; gray means no risk
+label. The overlay includes `original_reference.png/pdf`,
+`risk_prediction_overlay.png/pdf`, the joined coordinate table, counts and a
+hashed receipt. Use the saved coordinate CSV from the exact historical figure
+when exact geometry matters: a screenshot alone does not identify array-level
+coordinates, and refits can differ across environments.
+
+Predictions join through methylation array ID to `UID.Subject`, then to the
+reviewed ARMS patient manifest. A patient's single representative-array score
+is propagated to that patient's other ARMS arrays solely for display. The
+export distinguishes the scored representative from these propagated points;
+legends report both array and unique-patient counts. Unscored/excluded ARMS
+remain gray, and predictions absent from the original map are reported without
+inserting new points. Duplicate keys, unknown patients, inconsistent classes,
+and attempts to overwrite observed labels stop the overlay.
+
+The original full-cohort embedding is an exploratory visualization, not an
+independent validation set. Neither its feature panel nor its coordinates are
+fed into the risk classifier or used to retune scores. The earlier source-only
+UMAP remains a separate diagnostic; it should not be presented as a
+reproduction of the historical full-cohort figure.
